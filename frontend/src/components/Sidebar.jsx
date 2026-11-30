@@ -225,7 +225,7 @@ export default function Sidebar({
               {profile && target && (
                 <div className="space-y-2 text-[11px]">
                   <div className="flex items-center justify-between px-0.5 font-medium text-slate-500">
-                    <span>{profile.age} tuổi • {profile.gender}</span>
+                    <span>{[profile.age ? `${profile.age} tuổi` : null, profile.gender].filter(Boolean).join(' • ') || 'Chưa cập nhật'}</span>
                     <span>{profile.weight_kg ? `${profile.weight_kg}kg` : '—'}{profile.bmi ? ` (BMI ${profile.bmi})` : ''}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">

@@ -112,6 +112,7 @@ def ensure_auth_schema_and_seed() -> None:
         conn.execute("ALTER TABLE app_users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'PATIENT';")
         conn.execute("ALTER TABLE app_users ADD COLUMN IF NOT EXISTS patient_id UUID;")
         conn.execute("ALTER TABLE app_users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;")
+        conn.execute("ALTER TABLE patients ALTER COLUMN gender DROP NOT NULL;")
 
         # Unique index cho username & constraint role / FK patient_id (an toàn chạy lại)
         conn.execute(

@@ -467,7 +467,7 @@ export default function OverviewPage({ overview, onNavigate }) {
               <ClipboardList className="h-3.5 w-3.5 text-sky-600" /> Phác đồ Bộ Y tế (QĐ 2879/QĐ-BYT)
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              {profile.nickname} — Phác đồ <span className="text-sky-600">{target.regime_code}</span>
+              {profile.nickname || 'Hồ sơ mới'} — Phác đồ <span className="text-sky-600">{target.regime_code}</span>
             </h1>
             <div className="flex flex-wrap gap-2 text-xs">
               {(profile.conditions || []).map((c) => (
@@ -686,7 +686,7 @@ export default function OverviewPage({ overview, onNavigate }) {
               </span>
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Kiểm tra nhanh 1 món ăn</h2>
-                <p className="text-[11px] text-slate-500">Đối chiếu tức thì với hồ sơ {profile.nickname}</p>
+                <p className="text-[11px] text-slate-500">Đối chiếu tức thì với hồ sơ {profile.nickname || 'của bạn'}</p>
               </div>
             </div>
 

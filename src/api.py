@@ -113,6 +113,15 @@ class LoginPayload(BaseModel):
     password: str = Field(..., min_length=1)
 
 
+class RegisterPayload(BaseModel):
+    username: str = Field(..., min_length=3, max_length=60)
+    password: str = Field(..., min_length=4, max_length=128)
+    display_name: Optional[str] = Field(default=None, max_length=100)
+    email: Optional[str] = None
+    gender: Optional[str] = None
+    birth_year: Optional[int] = Field(default=None, ge=1900, le=2025)
+
+
 class ChangePasswordPayload(BaseModel):
     old_password: str = Field(..., min_length=1)
     new_password: str = Field(..., min_length=4)
@@ -211,6 +220,79 @@ def login(payload: LoginPayload):
         raise HTTPException(status_code=401, detail="Sai tên đăng nhập hoặc mật khẩu.")
     token = create_access_token(user)
     return _to_json_safe({"token": token, "user": user})
+
+
+@app.post("/api/auth/register")
+def register_account(payload: RegisterPayload):
+    import re as _re
+
+    uname = payload.username.strip().lower()
+    if not _re.fullmatch(r"[a-z0-9._-]{3,60}", uname):
+        raise HTTPException(
+            status_code=400,
+            detail="Tên đăng nhập chỉ gồm chữ không dấu, số và ký tự . _ - (tối thiểu 3 ký tự).",
+        )
+    disp = (payload.display_name or "").strip() or uname
+
+    raw_email = (payload.email or "").strip().lower()
+    if raw_email and not _re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", raw_email):
+        raise HTTPException(status_code=400, detail="Địa chỉ email không hợp lệ.")
+    email = raw_email or f"{uname}@patient.nutriguard.ai"
+    gender = payload.gender if payload.gender in ("Nam", "Nữ") else None
+    birth_year = payload.birth_year
+
+    with get_conn() as conn:
+        dup_u = conn.execute(
+            "SELECT 1 FROM app_users WHERE lower(COALESCE(username, '')) = %s;",
+            (uname,),
+        ).fetchone()
+        if dup_u:
+            raise HTTPException(status_code=400, detail="Tên đăng nhập này đã có người sử dụng.")
+        dup_e = conn.execute(
+            "SELECT 1 FROM app_users WHERE lower(email) = %s;",
+            (email,),
+        ).fetchone()
+        if dup_e:
+            raise HTTPException(status_code=400, detail="Email này đã được đăng ký.")
+
+        u_row = conn.execute(
+            """
+            INSERT INTO app_users (username, email, password_hash, display_name, role, is_active)
+            VALUES (%s, %s, %s, %s, 'PATIENT', TRUE)
+            RETURNING id::text AS id;
+            """,
+            (uname, email, hash_password(payload.password), disp),
+        ).fetchone()
+        uid = u_row["id"]
+
+        p_row = conn.execute(
+            """
+            INSERT INTO patients (user_id, nickname, gender, birth_year, height_cm, activity_level)
+            VALUES (%s, %s, %s::nutri.gender_type, %s, NULL, 'Ít vận động'::nutri.activity_type)
+            RETURNING id::text AS id;
+            """,
+            (uid, "", gender, birth_year),
+        ).fetchone()
+        pid = p_row["id"]
+
+        conn.execute("UPDATE app_users SET patient_id = %s WHERE id = %s;", (pid, uid))
+
+    try:
+        match_and_compute_target(pid, save_to_db=True)
+    except Exception:
+        pass
+
+    user_obj = {
+        "id": uid,
+        "username": uname,
+        "email": email,
+        "display_name": disp,
+        "role": "PATIENT",
+        "patient_id": pid,
+        "is_active": True,
+    }
+    token = create_access_token(user_obj)
+    return _to_json_safe({"token": token, "user": user_obj})
 
 
 @app.get("/api/auth/me")

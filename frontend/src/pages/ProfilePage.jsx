@@ -22,7 +22,7 @@ const DISEASE_OPTIONS = [...MAIN_DISEASE_OPTIONS, ...COMORBIDITY_OPTIONS];
 export default function ProfilePage({ overview, isAdmin = false, onCreatedPatient, onUpdatedPatient }) {
   const profile = overview?.profile;
   const [editNickname, setEditNickname] = useState('');
-  const [editGender, setEditGender] = useState('Nam');
+  const [editGender, setEditGender] = useState('');
   const [editBirthYear, setEditBirthYear] = useState('');
   const [editWeight, setEditWeight] = useState('');
   const [editHeight, setEditHeight] = useState('');
@@ -62,12 +62,12 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
   useEffect(() => {
     if (!profile) return;
     setEditNickname(profile.nickname || '');
-    setEditGender(profile.gender || 'Nam');
+    setEditGender(profile.gender || '');
     setEditBirthYear(
-      profile.birth_year || (profile.age ? new Date().getFullYear() - Number(profile.age) : 1990)
+      profile.birth_year ?? (profile.age ? new Date().getFullYear() - Number(profile.age) : '')
     );
-    setEditWeight(profile.weight_kg || 65);
-    setEditHeight(profile.height_cm || 165);
+    setEditWeight(profile.weight_kg ?? '');
+    setEditHeight(profile.height_cm ?? '');
     setEditDiseases(profile.conditions || []);
     setEditStage(profile.ckd_stage || 'Không');
     setEditDialysis(Number(profile.dialysis_per_week || 0));
@@ -86,10 +86,10 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
     try {
       const res = await api.updatePatient(profile.id, {
         nickname: editNickname.trim() || undefined,
-        gender: editGender,
-        birth_year: editBirthYear ? Number(editBirthYear) : undefined,
-        weight_kg: Number(editWeight),
-        height_cm: Number(editHeight),
+        gender: editGender || undefined,
+        birth_year: editBirthYear !== '' ? Number(editBirthYear) : undefined,
+        weight_kg: editWeight !== '' ? Number(editWeight) : undefined,
+        height_cm: editHeight !== '' ? Number(editHeight) : undefined,
         diseases: editDiseases,
         ckd_stage: editStage,
         dialysis_per_week: editDiseases.includes('CKD') || editDiseases.includes('AKI') ? Number(editDialysis) : 0,
@@ -212,7 +212,9 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
               <h2 className="text-base font-bold text-slate-900">
                 {isAdmin ? 'Chỉnh sửa hồ sơ đang chọn' : 'Cập nhật thông tin & bệnh lý'}
               </h2>
-              <p className="text-xs text-slate-500">{profile?.nickname} • {profile?.age} tuổi • {profile?.gender}</p>
+              <p className="text-xs text-slate-500">
+                {[profile?.nickname, profile?.age ? `${profile.age} tuổi` : null, profile?.gender].filter(Boolean).join(' • ') || 'Chưa cập nhật thông tin cá nhân'}
+              </p>
             </div>
           </div>
 
@@ -221,9 +223,9 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
               <label className="mb-1 block text-xs font-semibold text-slate-700">Tên hiển thị</label>
               <input
                 type="text"
-                required
                 value={editNickname}
                 onChange={(e) => setEditNickname(e.target.value)}
+                placeholder="VD: Nguyễn Văn An"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-sky-500"
               />
             </div>
@@ -235,6 +237,7 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
                 max="2026"
                 value={editBirthYear}
                 onChange={(e) => setEditBirthYear(e.target.value)}
+                placeholder="VD: 1990"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-sky-500"
               />
             </div>
@@ -245,6 +248,7 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
                 onChange={(e) => setEditGender(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500"
               >
+                <option value="">Chọn giới tính</option>
                 <option value="Nam">Nam</option>
                 <option value="Nữ">Nữ</option>
               </select>
@@ -259,6 +263,7 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
                 step="0.5"
                 value={editHeight}
                 onChange={(e) => setEditHeight(e.target.value)}
+                placeholder="VD: 165"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-sky-500"
               />
             </div>
@@ -269,6 +274,7 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
                 step="0.5"
                 value={editWeight}
                 onChange={(e) => setEditWeight(e.target.value)}
+                placeholder="VD: 60"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-sky-500"
               />
             </div>
@@ -572,7 +578,7 @@ export default function ProfilePage({ overview, isAdmin = false, onCreatedPatien
               <div>
                 <h2 className="text-base font-bold text-slate-900">Nạp phiếu xét nghiệm / Bệnh án</h2>
                 <p className="text-xs text-slate-500">
-                  Cập nhật trực tiếp vào hồ sơ <strong className="text-slate-700">{profile.nickname}</strong> và tự động tính lại phác đồ điều trị
+                  Cập nhật trực tiếp vào hồ sơ <strong className="text-slate-700">{profile.nickname || 'của bạn'}</strong> và tự động tính lại phác đồ điều trị
                 </p>
               </div>
             </div>

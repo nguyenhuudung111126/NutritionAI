@@ -71,7 +71,7 @@ async function request(path, options = {}) {
       } catch {
         // ignore read error
       }
-      if (res.status === 401 && !path.startsWith('/auth/login')) {
+      if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) {
         setAuthToken('');
         if (unauthorizedHandler) unauthorizedHandler();
       }
@@ -103,6 +103,12 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
+    }),
+  register: (payload) =>
+    request('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     }),
   me: () => request('/auth/me'),
   changePassword: (oldPassword, newPassword) =>
